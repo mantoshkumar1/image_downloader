@@ -99,14 +99,3 @@ class Helper:
         count += 1
 
         return count
-
-    @staticmethod
-    def stop_downloader_threads ( th_list ):
-        """
-        This function stops the downloader threads explicitly.
-        Reference: http://www.xavierdupre.fr/blog/2013-11-02_nojs.html
-        :param th_list:
-        :return:
-        """
-        for th in th_list:
-            th._stop ( )
