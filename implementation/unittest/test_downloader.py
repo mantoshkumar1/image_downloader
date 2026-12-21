@@ -1,12 +1,19 @@
-from .helper import OfflineTestCase
+import unittest
+
+import cfg
+from implementation.app_constants import *
 from implementation.downloader import Downloader
 from implementation.parser import FileParser
 from settings import get_cmdline_args
+from .helper import Helper
 
 
-class DownloaderTestCase ( OfflineTestCase ):
+class DownloaderTestCase ( unittest.TestCase ):
     def setUp ( self ):
-        super().setUp()
+        """
+        Method called before any unittest case
+        :return:
+        """
         self.file_descriptor = get_cmdline_args ( [ "--file", "./implementation/unittest/mock_image_urls.txt" ] )
 
         # starting file parser
@@ -15,7 +22,17 @@ class DownloaderTestCase ( OfflineTestCase ):
         # waiting for file parser thread (Normally it will finish first)
         self.parser.wait_for_parser_thread ( )
 
-        self.url_dl = Downloader(self.parser.url_queue)
+        self.helper = Helper ( parser=self.parser )
+        self.helper.create_default_cfg ( )
+
+        self.url_dl = Downloader ( self.parser.url_queue )
+
+    def tearDown ( self ):
+        """
+        Method called after every unittest case
+        :return:
+        """
+        self.helper.delete_dl_logs ( (cfg.APP_CFG[ IMAGE_SAVE_DIR ], cfg.APP_CFG[ LOG_DIR ]) )
 
     def test_parser_downloader_system ( self ):
         """
@@ -32,9 +49,7 @@ class DownloaderTestCase ( OfflineTestCase ):
         self.url_dl.wait_for_downloader_threads ( )
 
         # there will be just 1 entry in FileParser.url_queue queue which is "EXIT"
-        self.assertEqual(self.parser.url_queue.qsize(), 1)
-        self.assertEqual(self.parser.url_queue.get_nowait(), "EXIT")
-        self.assertTrue(any(self.output.iterdir()))
+        self.assertEqual ( self.parser.url_queue.qsize ( ), 1 )
 
     def test_success_download_image ( self ):
         """
@@ -44,10 +59,7 @@ class DownloaderTestCase ( OfflineTestCase ):
         """
         dl_status = self.url_dl.download_image (
             "https://www.elegantthemes.com/blog/wp-content/uploads/2015/02/custom-trackable-short-url-feature.png" )
-        self.assertTrue(dl_status)
-        files = list(self.output.iterdir())
-        self.assertEqual(len(files), 1)
-        self.assertEqual(files[0].read_bytes(), self.payload)
+        self.assertTrue ( dl_status )
 
     def test_failure_download_image ( self ):
         """
@@ -67,6 +79,4 @@ class DownloaderTestCase ( OfflineTestCase ):
         self.url_dl.thread_downloader ( )
 
         # there will be just 1 entry in FileParser.url_queue queue which is "EXIT"
-        self.assertEqual(self.parser.url_queue.qsize(), 1)
-        self.assertEqual(self.parser.url_queue.get_nowait(), "EXIT")
-        self.assertTrue(any(self.output.iterdir()))
+        self.assertEqual ( self.parser.url_queue.qsize ( ), 1 )

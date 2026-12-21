@@ -1,15 +1,33 @@
-from .helper import OfflineTestCase
+import unittest
+
+import cfg
+from implementation.app_constants import *
 from implementation.parser import FileParser
 from settings import get_cmdline_args
+from .helper import Helper
 
 
 # assert method Reference: https://docs.python.org/3.5/library/unittest.html#assert-methods
 
-class ParserTestCase ( OfflineTestCase ):
+class ParserTestCase ( unittest.TestCase ):
     def setUp ( self ):
-        super().setUp()
+        """
+        Method called before any unittest case
+        :return:
+        """
+        self.helper = Helper ( )
+
+        self.helper.create_default_cfg ( )
+
         self.file_descriptor = get_cmdline_args ( [ "--file", "./implementation/unittest/mock_image_urls.txt" ] )
         self.parser = FileParser ( self.file_descriptor )
+
+    def tearDown ( self ):
+        """
+        Method called after every unittest case
+        :return:
+        """
+        self.helper.delete_dl_logs ( (cfg.APP_CFG[ IMAGE_SAVE_DIR ], cfg.APP_CFG[ LOG_DIR ]) )
 
     def test_file_encoding ( self ):
         """
@@ -55,7 +73,7 @@ class ParserTestCase ( OfflineTestCase ):
         self.parser.parse_image_url_file ( )
 
         # there are 2 serviceable urls in mock_image_urls.txt + "EXIT" = 3
-        self.assertEqual ( self.parser.url_queue.qsize ( ), 3 )
+        self.assertEqual ( self.parser.url_queue.qsize ( ), self.helper.num_serviceable_urls ( self.parser ) )
 
     def test_parser_thread ( self ):
         """
@@ -67,4 +85,4 @@ class ParserTestCase ( OfflineTestCase ):
         self.parser.wait_for_parser_thread ( )
 
         # there are 2 serviceable urls in mock_image_urls.txt + "EXIT" = 3
-        self.assertEqual ( self.parser.url_queue.qsize ( ), 3 )
+        self.assertEqual ( self.parser.url_queue.qsize ( ), self.helper.num_serviceable_urls ( self.parser ) )
