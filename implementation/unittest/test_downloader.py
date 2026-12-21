@@ -26,7 +26,6 @@ class DownloaderTestCase ( unittest.TestCase ):
         self.helper.create_default_cfg ( )
 
         self.url_dl = Downloader ( self.parser.url_queue )
-        self.helper.stop_downloader_threads ( self.url_dl.dl_thread_list )
 
     def tearDown ( self ):
         """

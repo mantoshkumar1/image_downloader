@@ -1,3 +1,4 @@
+import errno
 import logging
 import logging.config
 
@@ -78,7 +79,9 @@ def verify_cfg ( ):
 
     try:
         os.makedirs ( image_save_dir, exist_ok=True )
-    except PermissionError:
+    except OSError as exc:
+        if not isinstance(exc, PermissionError) and exc.errno != errno.EROFS:
+            raise
         error_msg_dict[ "Critical" ].append (
             "User has no permission to the configured IMAGE_SAVE_DIR. " +
             "Default configuration is activated with ./downloaded_images." )
@@ -133,7 +136,9 @@ def verify_cfg ( ):
 
     try:
         os.makedirs ( log_dir, exist_ok=True )
-    except PermissionError:
+    except OSError as exc:
+        if not isinstance(exc, PermissionError) and exc.errno != errno.EROFS:
+            raise
         error_msg_dict[ "Critical" ].append (
             "User has no permission to the configured LOG_DIR. Default configuration is activated with ./logs." )
 
