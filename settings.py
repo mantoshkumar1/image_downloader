@@ -1,3 +1,5 @@
+import errno
+import os
 import logging
 import logging.config
 
@@ -65,26 +67,25 @@ def verify_cfg ( ):
     :return:
     """
     from collections import defaultdict
-    import os
 
     error_msg_dict = defaultdict ( lambda: [ ] )
 
-    # verification of IMAGE_SAVE_DIR
-    image_save_dir = cfg.APP_CFG.get ( IMAGE_SAVE_DIR )
-    if not image_save_dir:
-        error_msg_dict[ "Warning" ].append (
-            "IMAGE_SAVE_DIR is not configured in cfg.py. Default configuration is activated with ./downloaded_images." )
-        cfg.APP_CFG[ IMAGE_SAVE_DIR ] = './downloaded_images'
-
-    try:
-        os.makedirs ( image_save_dir, exist_ok=True )
-    except PermissionError:
-        error_msg_dict[ "Critical" ].append (
-            "User has no permission to the configured IMAGE_SAVE_DIR. " +
-            "Default configuration is activated with ./downloaded_images." )
-
-        cfg.APP_CFG[ IMAGE_SAVE_DIR ] = './downloaded_images'
-        os.makedirs ( cfg.APP_CFG[ IMAGE_SAVE_DIR ], exist_ok=True )
+    for key, default in ((IMAGE_SAVE_DIR, "./downloaded_images"), (LOG_DIR, "./logs")):
+        directory = cfg.APP_CFG.get(key)
+        if directory:
+            try:
+                os.makedirs(directory, exist_ok=True)
+                continue
+            except OSError as exc:
+                if not isinstance(exc, PermissionError) and exc.errno != errno.EROFS:
+                    raise
+                if directory == default:
+                    raise
+                error_msg_dict["Warning"].append(f"Cannot create {directory}: {exc}. Using {default}.")
+        else:
+            error_msg_dict["Warning"].append(f"Missing directory setting. Using {default}.")
+        os.makedirs(default, exist_ok=True)
+        cfg.APP_CFG[key] = default
 
     # verification of URL_TIMEOUT
     try:
@@ -123,22 +124,6 @@ def verify_cfg ( ):
             "SYSTEM_PROXY is not configured in cfg.py. By default application configures it " +
             "to None. Connection might fail due to wrong proxy configuration." )
         cfg.APP_CFG[ SYSTEM_PROXY ] = None
-
-    # verification of LOG_DIR
-    log_dir = cfg.APP_CFG.get ( LOG_DIR )
-    if not log_dir:
-        error_msg_dict[ "Warning" ].append (
-            "LOG_DIR is not configured in cfg.py. Default configuration is activated with ./logs." )
-        cfg.APP_CFG[ LOG_DIR ] = './logs'
-
-    try:
-        os.makedirs ( log_dir, exist_ok=True )
-    except PermissionError:
-        error_msg_dict[ "Critical" ].append (
-            "User has no permission to the configured LOG_DIR. Default configuration is activated with ./logs." )
-
-        cfg.APP_CFG[ LOG_DIR ] = './logs'
-        os.makedirs ( cfg.APP_CFG[ LOG_DIR ], exist_ok=True )
 
     # verification of LOG_LEVEL
     # This is verified in set_log_level function
